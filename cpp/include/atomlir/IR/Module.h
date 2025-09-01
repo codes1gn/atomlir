@@ -22,7 +22,10 @@
 #include <memory>
 #include <string>
 #include <vector>
+#include <map>
+#include <optional>
 #include "Function.h"
+#include "Block.h"
 
 namespace atomlir {
 
@@ -152,6 +155,13 @@ public:
      *       Ownership of the function is transferred to the Module.
      */
     void addFunctionDefinition(std::unique_ptr<Function> function_to_add);
+    
+    /**
+     * Add a global value to this Module.
+     * 
+     * @param global_value Unique pointer to the GlobalValue to add
+     */
+    void addGlobalValue(std::unique_ptr<GlobalValue> global_value);
 
     /**
      * Get all function definitions in this Module.
@@ -164,6 +174,31 @@ public:
     const std::vector<std::unique_ptr<Function>>& getFunctionDefinitions() const { 
         return function_definitions_; 
     }
+    
+    /**
+     * Get all global values in this Module.
+     * 
+     * @return Const reference to vector of GlobalValue unique pointers
+     */
+    const std::vector<std::unique_ptr<GlobalValue>>& getGlobalValues() const {
+        return global_symbol_table_;
+    }
+    
+    /**
+     * Get a function by index.
+     * 
+     * @param index The index of the function to retrieve
+     * @return Pointer to the Function, or nullptr if index is out of bounds
+     */
+    Function* getFunction(size_t index) const;
+    
+    /**
+     * Get a global value by index.
+     * 
+     * @param index The index of the global value to retrieve
+     * @return Pointer to the GlobalValue, or nullptr if index is out of bounds
+     */
+    GlobalValue* getGlobalValue(size_t index) const;
     
     /**
      * Get the number of functions defined in this Module.
@@ -182,6 +217,29 @@ public:
     size_t getGlobalSymbolCount() const { 
         return global_symbol_table_.size(); 
     }
+    
+    /**
+     * Check if this module is empty (no functions or globals).
+     * 
+     * @return True if the module contains no functions or global values
+     */
+    bool isEmpty() const {
+        return function_definitions_.empty() && global_symbol_table_.empty();
+    }
+    
+    /**
+     * Get a string representation for debugging.
+     * 
+     * @return String suitable for debugging and logging
+     */
+    std::string toString() const;
+    
+    /**
+     * Create a new empty module.
+     * 
+     * @return Unique pointer to a new Module
+     */
+    static std::unique_ptr<Module> create();
 
 private:
     /// Vector of all function definitions in this module

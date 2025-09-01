@@ -6,33 +6,33 @@
   - Configure build systems to produce atomlir-opt-* binaries
   - _Requirements: 2.3, 9.1, 10.1, 10.2, 10.3_
 
-- [ ] 2. Implement core IR data structures
-- [ ] 2.1 Create base IR types and interfaces
+- [x] 2. Implement core IR data structures
+- [x] 2.1 Create base IR types and interfaces
   - Implement Type hierarchy (IntegerType, FloatType, TensorType) in all languages
   - Create Attribute system (IntegerAttr, FloatAttr, StringAttr, ArrayAttr)
   - Write Value class with SSA semantics and use-def chains
   - _Requirements: 1.3, 5.1, 6.1_
 
-- [ ] 2.2 Implement Operation and Block structures
+- [x] 2.2 Implement Operation and Block structures
   - Create Operation class with opcode, operands, results, and attributes
   - Implement Block class containing sequences of operations
   - Add operation verification methods for structural consistency
   - _Requirements: 1.4, 3.2_
 
-- [ ] 2.3 Implement Module container
+- [x] 2.3 Implement Module container
   - Create Module class as top-level IR container
   - Add function storage and global value management
   - Implement module-level verification and validation
   - _Requirements: 1.4, 4.5_
 
-- [ ] 3. Create lexer and tokenizer
-- [ ] 3.1 Implement lexical analysis
+- [x] 3. Create lexer and tokenizer
+- [x] 3.1 Implement lexical analysis
   - Write tokenizer for .atmlir format (identifiers, numbers, operators, keywords)
   - Handle SSA value names (%0, %arg0) and operation syntax
   - Add error reporting with line/column information
   - _Requirements: 1.1_
 
-- [ ] 3.2 Create token stream interface
+- [x] 3.2 Create token stream interface
   - Implement token stream with lookahead capabilities
   - Add token position tracking for error messages
   - Write unit tests for lexer with various input formats

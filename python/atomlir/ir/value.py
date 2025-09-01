@@ -49,11 +49,6 @@ class Value:
     - Constant propagation (replacing uses with constant values)
     - Common subexpression elimination
     - And many others
-    
-    Note:
-        This is currently a placeholder implementation. The full Value
-        class will be implemented in task 2 when we build the core IR
-        data structures.
     """
     
     def __init__(self, value_type: Optional['Type'] = None, ssa_name: Optional[str] = None):
@@ -64,7 +59,7 @@ class Value:
             value_type: The data type of this value (e.g., IntegerType, FloatType)
             ssa_name: Optional SSA name for this value (e.g., "%0", "%result")
         """
-        # The data type of this value (will be implemented in types.py)
+        # The data type of this value
         self._value_type = value_type
         
         # The SSA name used in textual IR (e.g., "%0", "%arg0", "%result")
@@ -77,16 +72,8 @@ class Value:
         # Set of operations that use this value as input
         # This enables efficient def-use chain traversal
         self._using_operations: Set['Operation'] = set()
-        
-        # TODO: In task 2, we'll add:
-        # - Full type system integration
-        # - Use-def chain manipulation methods
-        # - SSA name generation and management
-        # - Value replacement and RAUW (Replace All Uses With)
-        # - Type checking and validation
     
-    @property
-    def value_type(self) -> Optional['Type']:
+    def get_type(self) -> Optional['Type']:
         """
         Get the data type of this value.
         
@@ -95,8 +82,16 @@ class Value:
         """
         return self._value_type
     
-    @property
-    def ssa_name(self) -> Optional[str]:
+    def set_type(self, value_type: 'Type') -> None:
+        """
+        Set the data type of this value.
+        
+        Args:
+            value_type: The new type for this value
+        """
+        self._value_type = value_type
+    
+    def get_ssa_name(self) -> Optional[str]:
         """
         Get the SSA name of this value as it appears in textual IR.
         
@@ -105,8 +100,16 @@ class Value:
         """
         return self._ssa_name
     
-    @property
-    def defining_operation(self) -> Optional['Operation']:
+    def set_ssa_name(self, name: str) -> None:
+        """
+        Set the SSA name of this value.
+        
+        Args:
+            name: The new SSA name for this value
+        """
+        self._ssa_name = name
+    
+    def get_defining_operation(self) -> Optional['Operation']:
         """
         Get the operation that defines/produces this value.
         
@@ -117,8 +120,17 @@ class Value:
         """
         return self._defining_operation
     
-    @property
-    def use_count(self) -> int:
+    def set_defining_operation(self, op: 'Operation') -> None:
+        """
+        Set the operation that defines this value.
+        This should only be called by Operation when creating results.
+        
+        Args:
+            op: The operation that defines this value
+        """
+        self._defining_operation = op
+    
+    def get_num_uses(self) -> int:
         """
         Get the number of operations that use this value.
         
@@ -127,7 +139,6 @@ class Value:
         """
         return len(self._using_operations)
     
-    @property
     def has_no_uses(self) -> bool:
         """
         Check if this value is unused (dead).
@@ -139,7 +150,6 @@ class Value:
         """
         return len(self._using_operations) == 0
     
-    @property
     def has_single_use(self) -> bool:
         """
         Check if this value has exactly one use.
@@ -151,7 +161,7 @@ class Value:
         """
         return len(self._using_operations) == 1
     
-    def get_using_operations(self) -> List['Operation']:
+    def get_users(self) -> List['Operation']:
         """
         Get all operations that use this value as input.
         
@@ -159,6 +169,44 @@ class Value:
             List of Operation objects that consume this value
         """
         return list(self._using_operations)
+    
+    def add_user(self, user: 'Operation') -> None:
+        """
+        Add a user of this value.
+        This should only be called by Operation when adding operands.
+        
+        Args:
+            user: The operation that uses this value
+        """
+        self._using_operations.add(user)
+    
+    def remove_user(self, user: 'Operation') -> None:
+        """
+        Remove a user of this value.
+        This should only be called by Operation when removing operands.
+        
+        Args:
+            user: The operation to remove as a user
+        """
+        self._using_operations.discard(user)
+    
+    def replace_all_uses_with(self, new_value: 'Value') -> None:
+        """
+        Replace all uses of this value with another value.
+        This is a fundamental SSA transformation operation.
+        
+        Args:
+            new_value: The value to replace this value with
+        """
+        # Make a copy of users since we'll be modifying the set
+        users_copy = list(self._using_operations)
+        
+        for user in users_copy:
+            # Replace this value with new_value in the user operation
+            user.replace_operand(self, new_value)
+        
+        # After replacement, this value should have no users
+        self._using_operations.clear()
     
     def __str__(self) -> str:
         """
@@ -169,7 +217,7 @@ class Value:
         """
         name_part = self._ssa_name if self._ssa_name else "unnamed"
         type_part = str(self._value_type) if self._value_type else "untyped"
-        return f"Value({name_part} : {type_part})"
+        return f"{name_part} : {type_part}"
     
     def __repr__(self) -> str:
         """
@@ -180,4 +228,25 @@ class Value:
         """
         return (f"Value(ssa_name={self._ssa_name!r}, "
                 f"type={self._value_type!r}, "
-                f"uses={self.use_count})")
+                f"uses={self.get_num_uses()})")
+    
+    # Legacy property accessors for backward compatibility
+    @property
+    def value_type(self) -> Optional['Type']:
+        """Legacy property accessor for value type"""
+        return self.get_type()
+    
+    @property
+    def ssa_name(self) -> Optional[str]:
+        """Legacy property accessor for SSA name"""
+        return self.get_ssa_name()
+    
+    @property
+    def defining_operation(self) -> Optional['Operation']:
+        """Legacy property accessor for defining operation"""
+        return self.get_defining_operation()
+    
+    @property
+    def use_count(self) -> int:
+        """Legacy property accessor for use count"""
+        return self.get_num_uses()

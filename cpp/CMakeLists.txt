@@ -54,6 +54,18 @@ set_target_properties(atomlir-opt-cpp PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tools
 )
 
+# Test executable
+add_executable(test_lexer
+    tests/test_lexer.cpp
+)
+
+target_link_libraries(test_lexer AtomIR-Core)
+
+# Set output directory for test binaries
+set_target_properties(test_lexer PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tests
+)
+
 # Install targets
 install(TARGETS atomlir-opt-cpp DESTINATION bin)
 install(DIRECTORY include/ DESTINATION include)

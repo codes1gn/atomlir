@@ -1,7 +1,8 @@
-#include <iostream>
+#include "atomlir/IR/Type.h"
 
 namespace atomlir {
 
-// TODO: Implement Type system in later tasks
+// Type implementations are header-only for this simple case
+// All methods are defined inline in the header file
 
 } // namespace atomlir

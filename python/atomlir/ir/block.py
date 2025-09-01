@@ -18,7 +18,10 @@ Key properties of blocks:
 - May have predecessor and successor blocks in the control flow graph
 """
 
-from typing import List, Optional, Iterator
+from typing import List, Optional, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .operation import Operation
 
 
 class Block:
@@ -42,56 +45,54 @@ class Block:
           %1 = arith.add %arg0, %0 : i32
           %2 = arith.cmp slt, %1, %arg1 : i32
           cf.cond_br %2, ^true_block, ^false_block
-    
-    Note:
-        This is currently a placeholder implementation. The full Block
-        class will be implemented in task 2 when we build the core IR
-        data structures.
     """
     
-    def __init__(self, block_label: Optional[str] = None):
+    def __init__(self, label: Optional[str] = None):
         """
         Initialize a new empty Block.
         
         Args:
-            block_label: Optional human-readable label for this block
-                        (e.g., "entry", "loop_header", "exit")
+            label: Optional human-readable label for this block
+                  (e.g., "entry", "loop_header", "exit")
         """
         # Human-readable label for this block (used in textual IR)
-        self._block_label = block_label
+        self._label = label
         
         # Sequential list of operations in this block
         # Operations execute in the order they appear in this list
-        self._operation_sequence: List['Operation'] = []
+        self._operations: List['Operation'] = []
         
-        # TODO: In task 2, we'll add:
-        # - List of block arguments (SSA values passed from predecessors)
-        # - References to predecessor and successor blocks
-        # - Parent function or region that contains this block
-        # - Methods for inserting, removing, and reordering operations
-        # - Terminator operation validation
+        # Parent function that contains this block
+        # TODO: Will be set when Function is implemented
+        self._parent_function = None
     
-    @property
-    def block_label(self) -> Optional[str]:
+    def get_label(self) -> Optional[str]:
         """
         Get the human-readable label for this block.
         
         Returns:
             String label if set, None if this block has no label
         """
-        return self._block_label
+        return self._label
     
-    @property
-    def operation_count(self) -> int:
+    def set_label(self, label: str) -> None:
+        """
+        Set the block label.
+        
+        Args:
+            label: The new label for this block
+        """
+        self._label = label
+    
+    def get_num_operations(self) -> int:
         """
         Get the number of operations in this block.
         
         Returns:
             Integer count of operations currently in this block
         """
-        return len(self._operation_sequence)
+        return len(self._operations)
     
-    @property
     def is_empty(self) -> bool:
         """
         Check if this block contains any operations.
@@ -99,19 +100,7 @@ class Block:
         Returns:
             True if the block has no operations, False otherwise
         """
-        return len(self._operation_sequence) == 0
-    
-    def append_operation(self, operation_to_add: 'Operation') -> None:
-        """
-        Add an operation to the end of this block.
-        
-        The operation will be executed after all currently existing
-        operations in this block.
-        
-        Args:
-            operation_to_add: The Operation to append to this block
-        """
-        self._operation_sequence.append(operation_to_add)
+        return len(self._operations) == 0
     
     def get_operations(self) -> List['Operation']:
         """
@@ -123,17 +112,127 @@ class Block:
         Returns:
             List of Operation objects in execution order
         """
-        return self._operation_sequence.copy()
+        return self._operations.copy()
+    
+    def get_operation(self, index: int) -> Optional['Operation']:
+        """
+        Get an operation by index.
+        
+        Args:
+            index: The index of the operation to retrieve
+            
+        Returns:
+            The Operation at the given index, or None if index is out of bounds
+        """
+        if 0 <= index < len(self._operations):
+            return self._operations[index]
+        return None
+    
+    def append_operation(self, operation: 'Operation') -> 'Operation':
+        """
+        Add an operation to the end of this block.
+        
+        The operation will be executed after all currently existing
+        operations in this block.
+        
+        Args:
+            operation: The Operation to append to this block
+            
+        Returns:
+            The operation that was added
+        """
+        if operation:
+            operation.set_parent_block(self)
+            self._operations.append(operation)
+        return operation
+    
+    def insert_operation(self, index: int, operation: 'Operation') -> None:
+        """
+        Insert an operation at a specific position.
+        
+        Args:
+            index: The position to insert at
+            operation: The Operation to insert
+        """
+        if operation and 0 <= index <= len(self._operations):
+            operation.set_parent_block(self)
+            self._operations.insert(index, operation)
+    
+    def remove_operation(self, index: int) -> Optional['Operation']:
+        """
+        Remove an operation by index.
+        
+        Args:
+            index: The index of the operation to remove
+            
+        Returns:
+            The removed Operation, or None if index is out of bounds
+        """
+        if 0 <= index < len(self._operations):
+            operation = self._operations.pop(index)
+            operation.set_parent_block(None)
+            return operation
+        return None
+    
+    def get_parent_function(self):
+        """
+        Get the parent function.
+        
+        Returns:
+            The Function that contains this block, or None if not set
+        """
+        return self._parent_function
+    
+    def set_parent_function(self, func) -> None:
+        """
+        Set the parent function (should only be called by Function).
+        
+        Args:
+            func: The Function that contains this block
+        """
+        self._parent_function = func
+    
+    def verify(self) -> bool:
+        """
+        Verify the structural consistency of this block.
+        
+        Returns:
+            True if the block is structurally valid, False otherwise
+        """
+        # Basic structural verification
+        # TODO: Add more sophisticated verification in later tasks
+        
+        # Check that all operations have this block as their parent
+        for operation in self._operations:
+            if operation.get_parent_block() is not self:
+                return False
+            
+            # Verify each operation
+            if not operation.verify():
+                return False
+        
+        return True
     
     def __str__(self) -> str:
         """
-        Get a human-readable string representation of this block.
+        Get a string representation of this block.
         
         Returns:
-            String suitable for debugging and logging
+            String representation suitable for textual IR
         """
-        label_part = f"'{self._block_label}'" if self._block_label else "unlabeled"
-        return f"Block({label_part}, {self.operation_count} operations)"
+        lines = []
+        
+        # Print block label
+        if self._label:
+            lines.append(f"^{self._label}:")
+        else:
+            lines.append("^block:")
+        
+        # Print operations
+        for operation in self._operations:
+            lines.append(f"  {operation}")
+        
+        return "\n".join(lines)
     
     def __repr__(self) -> str:
         """
@@ -142,11 +241,29 @@ class Block:
         Returns:
             String with full details about this block
         """
-        return f"Block(label={self._block_label!r}, operations={self.operation_count})"
-
-
-# Forward declaration for Operation class
-# This will be fully implemented in the operation.py module
-class Operation:
-    """Placeholder for Operation class - defined in operation.py"""
-    pass
+        return (f"Block(label={self._label!r}, "
+                f"operations={len(self._operations)})")
+    
+    # Legacy property accessors for backward compatibility
+    @property
+    def block_label(self) -> Optional[str]:
+        """Legacy property accessor for label"""
+        return self.get_label()
+    
+    @property
+    def operation_count(self) -> int:
+        """Legacy property accessor for operation count"""
+        return self.get_num_operations()
+    
+    @staticmethod
+    def create(label: Optional[str] = None) -> 'Block':
+        """
+        Create a new empty block.
+        
+        Args:
+            label: Optional label for the block
+            
+        Returns:
+            A new Block instance
+        """
+        return Block(label)

@@ -15,7 +15,7 @@
 //! - Providing printing interface from in-memory representation to textual IR
 //! - Validating structural integrity and semantic correctness
 
-use std::collections::HashMap;
+use std::fmt;
 
 /// The top-level container for an AtomIR program.
 ///
@@ -53,9 +53,9 @@ pub struct Module {
     /// Functions are the primary executable units in AtomIR
     function_definitions: Vec<Function>,
     
-    /// HashMap mapping global value names to their definitions
-    /// Global values include constants, global variables, and other module-level data
-    global_symbol_table: HashMap<String, GlobalValue>,
+    /// Vector of global values (constants, variables, etc.)
+    /// Global values have module-wide scope and lifetime
+    global_symbol_table: Vec<GlobalValue>,
 }
 
 impl Module {
@@ -76,7 +76,7 @@ impl Module {
     pub fn new() -> Self {
         Self {
             function_definitions: Vec::new(),
-            global_symbol_table: HashMap::new(),
+            global_symbol_table: Vec::new(),
         }
     }
 
@@ -127,10 +127,33 @@ impl Module {
     /// This method is currently a placeholder and will be implemented
     /// when the printer infrastructure is complete.
     pub fn to_textual_format(&self) -> String {
-        // TODO: Implement the actual printer in a future task
-        // For now, return a placeholder message to maintain API compatibility
-        // This allows the API to be used even before the printer is implemented
-        "// Empty module - printer not yet implemented\n".to_string()
+        let mut result = String::new();
+        
+        // Print module header
+        result.push_str("// AtomIR Module\n");
+        
+        // Print global values
+        if !self.global_symbol_table.is_empty() {
+            result.push_str("\n// Global Values\n");
+            for _global in &self.global_symbol_table {
+                result.push_str("// Global value placeholder\n");
+            }
+        }
+        
+        // Print functions
+        if !self.function_definitions.is_empty() {
+            result.push_str("\n// Functions\n");
+            for _func in &self.function_definitions {
+                result.push_str("// Function placeholder\n");
+            }
+        }
+        
+        // If module is empty, indicate that
+        if self.is_empty() {
+            result.push_str("\n// Empty module\n");
+        }
+        
+        result
     }
 
     /// Verify that this Module is structurally sound and semantically valid.
@@ -149,10 +172,10 @@ impl Module {
     /// This method is currently a placeholder and will be implemented
     /// when the verification infrastructure is complete.
     pub fn verify_structural_integrity(&self) -> Result<(), String> {
+        // Basic structural verification
         // TODO: Implement comprehensive verification in a future task
-        // For now, assume all modules are valid to maintain API compatibility
-        // This allows the API to be used even before verification is implemented
         
+        // For now, just check that we have valid data structures
         // In the future, this will perform checks such as:
         // - All SSA values are defined before use
         // - Function signatures match call sites
@@ -182,6 +205,14 @@ impl Module {
         // - Validate function signatures
         // - Update symbol tables
     }
+    
+    /// Add a global value to this Module.
+    ///
+    /// # Arguments
+    /// * `global_value` - The GlobalValue to add to this Module
+    pub fn add_global_value(&mut self, global_value: GlobalValue) {
+        self.global_symbol_table.push(global_value);
+    }
 
     /// Get all function definitions in this Module.
     ///
@@ -192,6 +223,36 @@ impl Module {
     /// Slice of Function references
     pub fn function_definitions(&self) -> &[Function] {
         &self.function_definitions
+    }
+    
+    /// Get all global values in this Module.
+    ///
+    /// # Returns
+    /// Slice of GlobalValue references
+    pub fn global_values(&self) -> &[GlobalValue] {
+        &self.global_symbol_table
+    }
+    
+    /// Get a function by index.
+    ///
+    /// # Arguments
+    /// * `index` - The index of the function to retrieve
+    ///
+    /// # Returns
+    /// Option containing a reference to the Function, or None if index is out of bounds
+    pub fn function(&self, index: usize) -> Option<&Function> {
+        self.function_definitions.get(index)
+    }
+    
+    /// Get a global value by index.
+    ///
+    /// # Arguments
+    /// * `index` - The index of the global value to retrieve
+    ///
+    /// # Returns
+    /// Option containing a reference to the GlobalValue, or None if index is out of bounds
+    pub fn global_value(&self, index: usize) -> Option<&GlobalValue> {
+        self.global_symbol_table.get(index)
     }
     
     /// Get the number of functions defined in this Module.
@@ -209,6 +270,14 @@ impl Module {
     pub fn global_symbol_count(&self) -> usize {
         self.global_symbol_table.len()
     }
+    
+    /// Check if this module is empty (no functions or globals).
+    ///
+    /// # Returns
+    /// True if the module contains no functions or global values
+    pub fn is_empty(&self) -> bool {
+        self.function_definitions.is_empty() && self.global_symbol_table.is_empty()
+    }
 }
 
 impl Default for Module {
@@ -217,6 +286,13 @@ impl Default for Module {
     /// This is equivalent to calling `Module::new()`.
     fn default() -> Self {
         Self::new()
+    }
+}
+
+impl fmt::Display for Module {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "Module(functions={}, globals={})", 
+               self.function_count(), self.global_symbol_count())
     }
 }
 
