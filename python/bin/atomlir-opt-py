@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""AtomIR optimizer tool - Python implementation"""
+
+import sys
+import argparse
+from pathlib import Path
+
+# Add the parent directory to the path so we can import atomlir
+sys.path.insert(0, str(Path(__file__).parent.parent))
+
+from atomlir.ir.module import Module
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="AtomIR optimizer tool",
+        formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    
+    parser.add_argument("input_file", help="Input .atmlir file")
+    parser.add_argument("-pass-pipeline", dest="pass_pipeline", 
+                       help="Run transformation passes")
+    parser.add_argument("-o", dest="output_file", 
+                       help="Output file (default: stdout)")
+    
+    args = parser.parse_args()
+    
+    # Read input file
+    try:
+        with open(args.input_file, 'r') as f:
+            content = f.read()
+    except IOError as e:
+        print(f"Error: Cannot open input file '{args.input_file}': {e}", file=sys.stderr)
+        sys.exit(1)
+    
+    # Parse IR
+    try:
+        module = Module.parse(content)
+    except Exception as e:
+        print(f"Error: Failed to parse input file: {e}", file=sys.stderr)
+        sys.exit(1)
+    
+    # TODO: Apply pass pipeline if specified
+    if args.pass_pipeline:
+        print(f"Pass pipeline not yet implemented: {args.pass_pipeline}", file=sys.stderr)
+    
+    # Verify module
+    if not module.verify():
+        print("Error: Module verification failed", file=sys.stderr)
+        sys.exit(1)
+    
+    # Output result
+    result = module.print()
+    if args.output_file:
+        try:
+            with open(args.output_file, 'w') as f:
+                f.write(result)
+        except IOError as e:
+            print(f"Error: Cannot write to output file '{args.output_file}': {e}", file=sys.stderr)
+            sys.exit(1)
+    else:
+        print(result, end='')
+
+
+if __name__ == "__main__":
+    main()

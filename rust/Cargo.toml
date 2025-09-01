@@ -1,0 +1,21 @@
+[package]
+name = "atomlir"
+version = "1.0.0"
+edition = "2021"
+authors = ["AtomIR Contributors"]
+description = "A minimalist intermediate representation framework"
+license = "MIT"
+
+[[bin]]
+name = "atomlir-opt-rs"
+path = "bin/atomlir-opt-rs.rs"
+
+[dependencies]
+# No external dependencies - using only standard library
+
+[dev-dependencies]
+# Test dependencies if needed
+
+[lib]
+name = "atomlir"
+path = "src/lib.rs"

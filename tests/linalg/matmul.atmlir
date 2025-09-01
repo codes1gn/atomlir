@@ -1,0 +1,13 @@
+// RUN: atomlir-opt %s | atomlir-filecheck %s
+
+// Test matrix multiplication
+func.func @matmul_test(%lhs: tensor<4x8xf32>, %rhs: tensor<8x4xf32>) -> tensor<4x4xf32> {
+  // CHECK: func.func @matmul_test(%lhs: tensor<4x8xf32>, %rhs: tensor<8x4xf32>) -> tensor<4x4xf32>
+  %empty = tensor.empty() : tensor<4x4xf32>
+  // CHECK: %empty = tensor.empty() : tensor<4x4xf32>
+  %result = linalg.matmul ins(%lhs, %rhs : tensor<4x8xf32>, tensor<8x4xf32>) 
+                          outs(%empty : tensor<4x4xf32>) -> tensor<4x4xf32>
+  // CHECK: %result = linalg.matmul ins(%lhs, %rhs : tensor<4x8xf32>, tensor<8x4xf32>) outs(%empty : tensor<4x4xf32>) -> tensor<4x4xf32>
+  func.return %result : tensor<4x4xf32>
+  // CHECK: func.return %result : tensor<4x4xf32>
+}

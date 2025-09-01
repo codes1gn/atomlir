@@ -1,0 +1,11 @@
+// RUN: atomlir-opt %s -pass-pipeline="linalg-canonicalize" | atomlir-filecheck %s
+
+// Test linalg canonicalization pass
+func.func @canonicalize_test(%arg0: tensor<4x4xf32>) -> tensor<4x4xf32> {
+  %c0 = arith.constant 0.0 : f32
+  %0 = linalg.fill ins(%c0 : f32) outs(%arg0 : tensor<4x4xf32>) -> tensor<4x4xf32>
+  %1 = linalg.add ins(%0, %arg0 : tensor<4x4xf32>, tensor<4x4xf32>) 
+                  outs(%arg0 : tensor<4x4xf32>) -> tensor<4x4xf32>
+  // CHECK: func.return %arg0 : tensor<4x4xf32>
+  func.return %1 : tensor<4x4xf32>
+}

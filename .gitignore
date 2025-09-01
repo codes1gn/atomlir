@@ -39,3 +39,22 @@
 
 # debug information files
 *.dwo
+
+# Build directories
+cpp/build/
+rust/target/
+python/build/
+python/atomlir.egg-info/
+python/atomlir/__pycache__/
+python/atomlir/*/__pycache__/
+python/atomlir/*/*/__pycache__/
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
