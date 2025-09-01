@@ -1,9 +1,38 @@
 #!/usr/bin/env python3
-"""AtomIR optimizer tool - Python implementation"""
+"""
+AtomIR Optimizer Tool - Python Implementation
+
+This is the Python version of the AtomIR optimizer tool. It provides a
+command-line interface for parsing, transforming, and optimizing AtomIR
+intermediate representation code.
+
+The tool follows the standard compiler tool pattern:
+1. Parse input IR from a file
+2. Apply a series of transformation passes (if specified)
+3. Verify the resulting IR is valid
+4. Output the transformed IR
+
+This implementation is designed to be:
+- User-friendly with clear error messages
+- Consistent with the C++ and Rust versions
+- Educational for learning compiler design
+- Robust with proper error handling
+
+Usage examples:
+    # Parse and print IR (no transformations)
+    atomlir-opt-py input.atmlir
+    
+    # Apply optimization passes
+    atomlir-opt-py input.atmlir -pass-pipeline="dce,canonicalize"
+    
+    # Save output to file
+    atomlir-opt-py input.atmlir -o output.atmlir
+"""
 
 import sys
 import argparse
 from pathlib import Path
+from typing import Optional
 
 # Add the parent directory to the path so we can import atomlir
 sys.path.insert(0, str(Path(__file__).parent.parent))
@@ -11,55 +40,189 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 from atomlir.ir.module import Module
 
 
-def main():
+def create_argument_parser() -> argparse.ArgumentParser:
+    """
+    Create and configure the command-line argument parser.
+    
+    Returns:
+        Configured ArgumentParser with all supported options
+    """
     parser = argparse.ArgumentParser(
-        description="AtomIR optimizer tool",
+        prog="atomlir-opt-py",
+        description="AtomIR optimizer tool - Python implementation",
+        epilog="""
+Examples:
+  %(prog)s input.atmlir                    Parse and print IR
+  %(prog)s input.atmlir -o output.atmlir   Save output to file
+  %(prog)s input.atmlir -pass-pipeline="dce,canonicalize"  Apply passes
+        """,
         formatter_class=argparse.RawDescriptionHelpFormatter
     )
     
-    parser.add_argument("input_file", help="Input .atmlir file")
-    parser.add_argument("-pass-pipeline", dest="pass_pipeline", 
-                       help="Run transformation passes")
-    parser.add_argument("-o", dest="output_file", 
-                       help="Output file (default: stdout)")
+    parser.add_argument(
+        "input_file_path", 
+        metavar="input-file",
+        help="Path to the input .atmlir file to process"
+    )
     
-    args = parser.parse_args()
+    parser.add_argument(
+        "-pass-pipeline", 
+        dest="transformation_pass_pipeline", 
+        metavar="PASSES",
+        help="Comma-separated list of transformation passes to apply (e.g., 'dce,canonicalize')"
+    )
     
-    # Read input file
+    parser.add_argument(
+        "-o", 
+        dest="output_file_path", 
+        metavar="FILE",
+        help="Output file path (if not specified, writes to stdout)"
+    )
+    
+    return parser
+
+
+def read_input_file(file_path: str) -> str:
+    """
+    Read the contents of the input IR file.
+    
+    Args:
+        file_path: Path to the input file
+        
+    Returns:
+        String containing the file contents
+        
+    Raises:
+        SystemExit: If the file cannot be read
+    """
     try:
-        with open(args.input_file, 'r') as f:
-            content = f.read()
+        with open(file_path, 'r', encoding='utf-8') as input_file:
+            return input_file.read()
+    except FileNotFoundError:
+        print(f"Error: Input file '{file_path}' not found.", file=sys.stderr)
+        print("Please check that the file path is correct and the file exists.", file=sys.stderr)
+        sys.exit(1)
+    except PermissionError:
+        print(f"Error: Permission denied reading '{file_path}'.", file=sys.stderr)
+        print("Please check that you have read permissions for this file.", file=sys.stderr)
+        sys.exit(1)
     except IOError as e:
-        print(f"Error: Cannot open input file '{args.input_file}': {e}", file=sys.stderr)
+        print(f"Error: Cannot read input file '{file_path}': {e}", file=sys.stderr)
         sys.exit(1)
+
+
+def parse_ir_module(ir_source_code: str, file_path: str) -> Module:
+    """
+    Parse the IR source code into a Module object.
     
-    # Parse IR
+    Args:
+        ir_source_code: String containing the IR source code
+        file_path: Path to the original file (for error reporting)
+        
+    Returns:
+        Parsed Module object
+        
+    Raises:
+        SystemExit: If parsing fails
+    """
     try:
-        module = Module.parse(content)
-    except Exception as e:
-        print(f"Error: Failed to parse input file: {e}", file=sys.stderr)
+        return Module.parse_from_text(ir_source_code)
+    except Exception as parsing_error:
+        print(f"Error: Failed to parse IR from '{file_path}':", file=sys.stderr)
+        print(f"  {parsing_error}", file=sys.stderr)
+        print("\nPlease check that the input file contains valid AtomIR syntax.", file=sys.stderr)
         sys.exit(1)
+
+
+def apply_transformation_passes(module: Module, pass_pipeline: Optional[str]) -> None:
+    """
+    Apply the specified transformation passes to the module.
     
-    # TODO: Apply pass pipeline if specified
-    if args.pass_pipeline:
-        print(f"Pass pipeline not yet implemented: {args.pass_pipeline}", file=sys.stderr)
+    Args:
+        module: The Module to transform
+        pass_pipeline: Comma-separated list of pass names, or None
+    """
+    if pass_pipeline:
+        # TODO: Implement pass pipeline execution in a future task
+        print(f"Warning: Pass pipeline execution not yet implemented.", file=sys.stderr)
+        print(f"  Requested passes: {pass_pipeline}", file=sys.stderr)
+        print(f"  The module will be processed without transformations.", file=sys.stderr)
+
+
+def verify_module_integrity(module: Module) -> None:
+    """
+    Verify that the module is structurally sound and semantically valid.
     
-    # Verify module
-    if not module.verify():
-        print("Error: Module verification failed", file=sys.stderr)
+    Args:
+        module: The Module to verify
+        
+    Raises:
+        SystemExit: If verification fails
+    """
+    if not module.verify_structural_integrity():
+        print("Error: Module verification failed.", file=sys.stderr)
+        print("The IR contains structural or semantic errors that prevent safe processing.", file=sys.stderr)
         sys.exit(1)
+
+
+def write_output(module: Module, output_file_path: Optional[str]) -> None:
+    """
+    Write the module's textual representation to the specified output.
     
-    # Output result
-    result = module.print()
-    if args.output_file:
+    Args:
+        module: The Module to output
+        output_file_path: Path to output file, or None for stdout
+        
+    Raises:
+        SystemExit: If writing fails
+    """
+    textual_ir_output = module.to_textual_format()
+    
+    if output_file_path:
         try:
-            with open(args.output_file, 'w') as f:
-                f.write(result)
+            with open(output_file_path, 'w', encoding='utf-8') as output_file:
+                output_file.write(textual_ir_output)
+        except PermissionError:
+            print(f"Error: Permission denied writing to '{output_file_path}'.", file=sys.stderr)
+            print("Please check that you have write permissions for this location.", file=sys.stderr)
+            sys.exit(1)
         except IOError as e:
-            print(f"Error: Cannot write to output file '{args.output_file}': {e}", file=sys.stderr)
+            print(f"Error: Cannot write to output file '{output_file_path}': {e}", file=sys.stderr)
             sys.exit(1)
     else:
-        print(result, end='')
+        # Write to stdout (don't add extra newline since the IR should already be properly formatted)
+        print(textual_ir_output, end='')
+
+
+def main() -> None:
+    """
+    Main entry point for the AtomIR optimizer tool.
+    
+    Orchestrates the entire optimization pipeline:
+    1. Parse command-line arguments
+    2. Read and parse input IR
+    3. Apply transformation passes
+    4. Verify the result
+    5. Write output
+    """
+    # Parse command-line arguments
+    argument_parser = create_argument_parser()
+    parsed_args = argument_parser.parse_args()
+    
+    # Read the input IR file
+    ir_source_code = read_input_file(parsed_args.input_file_path)
+    
+    # Parse the IR into a Module object
+    ir_module = parse_ir_module(ir_source_code, parsed_args.input_file_path)
+    
+    # Apply any requested transformation passes
+    apply_transformation_passes(ir_module, parsed_args.transformation_pass_pipeline)
+    
+    # Verify the module is still valid after transformations
+    verify_module_integrity(ir_module)
+    
+    # Write the result to the specified output
+    write_output(ir_module, parsed_args.output_file_path)
 
 
 if __name__ == "__main__":

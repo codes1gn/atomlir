@@ -2,7 +2,7 @@
 
 use std::env;
 use std::fs;
-use std::io::{self, Write};
+
 use std::process;
 
 use atomlir::Module;
@@ -64,7 +64,7 @@ fn main() {
     };
 
     // Parse IR
-    let mut module = match Module::parse(&content) {
+    let module = match Module::parse_from_text(&content) {
         Ok(module) => module,
         Err(err) => {
             eprintln!("Error: Failed to parse input file: {}", err);
@@ -78,13 +78,13 @@ fn main() {
     }
 
     // Verify module
-    if let Err(err) = module.verify() {
+    if let Err(err) = module.verify_structural_integrity() {
         eprintln!("Error: Module verification failed: {}", err);
         process::exit(1);
     }
 
     // Output result
-    let result = module.print();
+    let result = module.to_textual_format();
     if output_file.is_empty() {
         print!("{}", result);
     } else {

@@ -9,6 +9,7 @@ Create a minimalist, educational IR framework implemented across multiple progra
 - **Educational**: Clear, readable code that highlights language design trade-offs
 - **Consistent**: Identical semantics and behavior across all language implementations
 - **Testable**: Comprehensive validation through unified FileCheck-based testing
+- **Humanized**: Code should be immediately readable and understandable by humans, with descriptive names, comprehensive comments, and clear structure that follows natural thought patterns
 
 ## Primary Goals
 1. **Core IR Framework**: Parser, printer, pass manager, and basic dialects in C++, Rust, and Python

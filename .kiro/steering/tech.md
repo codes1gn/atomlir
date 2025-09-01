@@ -103,6 +103,16 @@ atomlir-opt-py  test.atmlir -pass-pipeline="linalg-canonicalize" | atomlir-filec
 - Prefer composition over inheritance
 - Explicit over implicit behavior
 
+### Humanized Code Requirements
+- **Readable and Self-Documenting**: Code should be immediately understandable by humans
+- **Descriptive Naming**: Use clear, descriptive names for variables, functions, and classes
+- **Comprehensive Comments**: Include meaningful comments explaining the "why" behind complex logic
+- **Logical Structure**: Organize code in a way that follows natural human thought patterns
+- **Error Messages**: Provide clear, actionable error messages that help users understand what went wrong
+- **Documentation**: Include inline documentation and examples for all public APIs
+- **Consistent Style**: Maintain consistent formatting and naming conventions across all languages
+- **Educational Value**: Code should serve as a learning resource for compiler design patterns
+
 ### Language-Specific Considerations
 - **C++**: Modern C++17, RAII, smart pointers
 - **Rust**: Ownership model, zero-cost abstractions, error handling
